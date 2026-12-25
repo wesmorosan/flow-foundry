@@ -12,6 +12,7 @@ import numpy as np
 
 
 def read_fields(path):
+    """Read the exported fields and the settings in the file header."""
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rt", encoding="ascii") as f:
         meta = {}
@@ -25,6 +26,7 @@ def read_fields(path):
 
 
 def draw(path, dest):
+    """Plot both sections and their difference."""
     f, info = read_fields(path)
     installed, withdrawn = f["rho_installed"], f["rho_open"]
     wall_a, wall_b = f["material_installed"] != 0, f["material_open"] != 0

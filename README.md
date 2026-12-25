@@ -1,5 +1,7 @@
 # Flow Foundry
 
+**Author:** [Wes Morosan](https://github.com/WesMorosan) · **Built with:** C++17, CUDA, WebGL 2, Python
+
 A fluid simulation and a sparse voxel renderer, both built on voxel grids.
 
 - **Flow Foundry** (`flow/`) simulates heated smoke around voxel machinery with CUDA. The solid geometry and the fluid share one grid, so every solid voxel blocks, splits and redirects the flow. A CUDA ray tracer renders both together.
@@ -111,6 +113,9 @@ python atlas/tools/build_atlas.py     # packs the scenes and writes Volume-Atlas
 
 ## References
 
-- J. Stam. Stable fluids. SIGGRAPH 1999
-- R. Fedkiw, J. Stam, H. W. Jensen. Visual simulation of smoke. SIGGRAPH 2001
-- J. Amanatides, A. Woo. A fast voxel traversal algorithm for ray tracing. Eurographics 1987
+1. J. Stam. *Stable Fluids*. SIGGRAPH 1999
+2. R. Fedkiw, J. Stam, H. W. Jensen. *Visual Simulation of Smoke*. SIGGRAPH 2001
+3. J. Amanatides, A. Woo. *A Fast Voxel Traversal Algorithm for Ray Tracing*. Eurographics 1987
+4. R. K. Hoetzlein. [*GVDB: Raytracing Sparse Voxel Database Structures on the GPU*](https://diglib.eg.org/items/38f63830-8a80-4b96-9c16-65e7186feaa2). High Performance Graphics 2016
+5. V. Kämpe, E. Sintorn, U. Assarsson. [*High Resolution Sparse Voxel DAGs*](https://research.chalmers.se/publication/182658). SIGGRAPH 2013
+6. J. Talbot, D. Cline, P. Egbert. [*Importance Resampling for Global Illumination*](https://diglib.eg.org/items/7b8d7c38-ee96-4415-acdd-3dd164fa8fad). Eurographics Symposium on Rendering, 2005

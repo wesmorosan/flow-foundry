@@ -54,34 +54,37 @@
       return chosenResponse*(weightSum/float(proposals));
     }`;
 
-  function upload(gl,scene) {
-    const lights=scene.lights || {count:0,records:[]};
-    const count=lights.count;
-    if(!Number.isInteger(count) || count<0 || count>512 || lights.records.length!==12*count)
+  function upload(gl, scene) {
+    const lights = scene.lights || {count: 0, records: []};
+    const count = lights.count;
+    if (!Number.isInteger(count) || count < 0 || count > 512 || lights.records.length !== 12 * count)
       throw Error("Invalid emissive patch table.");
-    const texture=gl.createTexture();
-    if(!texture) throw Error("Could not allocate the emissive patch table.");
-    gl.bindTexture(gl.TEXTURE_2D,texture);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,3,Math.max(1,count),0,gl.RGBA,gl.FLOAT,
-                  count?new Float32Array(lights.records):new Float32Array(12));
+    const texture = gl.createTexture();
+    if (!texture) throw Error("Could not allocate the emissive patch table.");
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(
+        gl.TEXTURE_2D, 0, gl.RGBA32F, 3, Math.max(1, count), 0, gl.RGBA, gl.FLOAT,
+        count ? new Float32Array(lights.records) : new Float32Array(12));
     return {
       count,
-      bind(gl,program,u,unitStart) {
-        gl.activeTexture(gl.TEXTURE0+unitStart);
-        gl.bindTexture(gl.TEXTURE_2D,texture);
-        gl.uniform1i(u.uPatchTex,unitStart);
-        gl.uniform1i(u.uPatchCount,count);
+      bind(gl, program, u, unitStart) {
+        gl.activeTexture(gl.TEXTURE0 + unitStart);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.uniform1i(u.uPatchTex, unitStart);
+        gl.uniform1i(u.uPatchCount, count);
       },
       dispose(gl) { gl.deleteTexture(texture); }
     };
   }
 
-  globalThis.AtlasPatchLighting={
-    declarations, shade:"patchIrradiance(p,n,start,seed,sampleIndex)", upload,
-    uniforms:["uPatchCount","uPatchTex"]
+  globalThis.AtlasPatchLighting = {
+    declarations,
+    shade: "patchIrradiance(p,n,start,seed,sampleIndex)",
+    upload,
+    uniforms: ["uPatchCount", "uPatchTex"]
   };
 })();

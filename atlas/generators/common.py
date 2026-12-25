@@ -13,15 +13,18 @@ METALS = {"heliostat": {3, 4, 8, 9, 10, 11}}
 
 
 def chunk(name, body, children=b""):
+    """Encode one RIFF-style chunk of a VOX file."""
     return name.encode("ascii") + struct.pack("<II", len(body), len(children)) + body + children
 
 
 def vox_string(value):
+    """Encode a length-prefixed ASCII string."""
     data = value.encode("ascii")
     return struct.pack("<I", len(data)) + data
 
 
 def write_scene(name, grid, palette):
+    """Write a grid of palette indices as a VOX file. Every index has to be in the palette."""
     grid = np.asarray(grid)
     if grid.dtype != np.uint8 or grid.ndim != 3 or not all(0 < n <= 256 for n in grid.shape):
         raise ValueError("Expected uint8 volume [z,y,x] with axes up to 256")

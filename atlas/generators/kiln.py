@@ -19,6 +19,7 @@ PALETTE = {
 
 
 def build():
+    """Build the complete scene as a uint8 grid in [z, y, x] order."""
     rng = np.random.default_rng(69265)
     a = np.zeros((H,D,W), np.uint8)
     y,x = np.mgrid[:D,:W]

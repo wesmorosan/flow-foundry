@@ -1,0 +1,27 @@
+Language: Cpp
+BasedOnStyle: Google
+IndentWidth: 4
+AccessModifierOffset: -4
+ColumnLimit: 110
+SortIncludes: Never
+BreakStringLiterals: false
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: true
+DerivePointerAlignment: false
+FixNamespaceComments: true
+---
+Language: JavaScript
+BasedOnStyle: Google
+IndentWidth: 2
+ColumnLimit: 110
+JavaScriptQuotes: Leave
+JavaScriptWrapImports: false
+SortIncludes: Never
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Never
+BreakBeforeTernaryOperators: true
+InsertTrailingCommas: None

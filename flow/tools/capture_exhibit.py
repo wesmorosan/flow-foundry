@@ -25,10 +25,12 @@ LABELS = {
 
 
 def ffmpeg(*args, cwd=None):
+    """Run ffmpeg and stop on errors."""
     subprocess.run(["ffmpeg","-v","error","-y",*map(str,args)],cwd=cwd,check=True)
 
 
 def capture(opt):
+    """Render every study clip."""
     opt.output.mkdir(parents=True,exist_ok=True)
     for name,args,warmup,orbit in SHOTS:
         with tempfile.TemporaryDirectory() as tmp:
@@ -53,6 +55,7 @@ def capture(opt):
 
 
 def reel(opt):
+    """Join the clips into the reel."""
     source = opt.output / "capture-source.json"
     backend = json.loads(source.read_text())["backend"] if source.exists() else opt.backend
     credit = ("CUDA capture   /   native solver and ray tracer" if backend == "cuda"

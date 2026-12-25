@@ -1,4 +1,5 @@
 #pragma once
+// Public interface of the CUDA backend. It exposes no CUDA types, so a build without CUDA can use a stub.
 
 #include <cstdint>
 #include <memory>
@@ -7,7 +8,9 @@
 
 #include "sim.hpp"
 
-namespace flowrender { struct Camera; }
+namespace flowrender {
+struct Camera;
+}
 
 namespace flow {
 
@@ -17,6 +20,7 @@ struct Scene;
 // The CPU-only build implements the same query and returns its build status.
 bool cudaAvailable(std::string* reason = nullptr);
 
+// Runs the simulation and the renderer on an NVIDIA device. Failures are thrown as exceptions.
 class GpuEngine {
 public:
     GpuEngine(const Scene& scene, const Params& params);
@@ -41,4 +45,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-} // namespace flow
+}  // namespace flow

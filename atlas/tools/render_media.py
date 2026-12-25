@@ -10,11 +10,13 @@ from build_atlas import SHOW, ROOT, SPECS
 
 
 def ease(v):
+    """Smooth start and stop for camera moves."""
     v=np.clip(v,0,1)
     return v*v*(3-2*v)
 
 
 def camera(scene, t=None):
+    """Camera for a still, or for time t of the reel."""
     spec=SPECS[scene]
     target=np.array(spec["target"],dtype=float)
     direction=np.array(spec["direction"],dtype=float)
@@ -57,6 +59,7 @@ def camera(scene, t=None):
 
 
 def stills(cfg):
+    """Render one image per scene."""
     cfg.media.mkdir(parents=True,exist_ok=True)
     for name in SPECS:
         ref=subprocess.run([cfg.reference,cfg.cache/(name+".bvx"),"1520","900",str(cfg.still_spp)],
@@ -67,6 +70,7 @@ def stills(cfg):
 
 
 def video(cfg):
+    """Render the reel."""
     labels={
         "heliostat":("Hollow optical assembly","232,925 occupied cells",4),
         "abyss":("Cross-section through the reading rooms","Two furnished floors behind the facade",6),

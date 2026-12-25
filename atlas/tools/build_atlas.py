@@ -46,6 +46,7 @@ INSPECTIONS = {
 
 
 def read_vox(path):
+    """Read a VOX file and return its grid and its palette with emission."""
     data = path.read_bytes()
     if data[:4] != b"VOX " or data[8:12] != b"MAIN":
         raise ValueError(f"{path} is not a VOX model")
@@ -100,6 +101,7 @@ def material_chunks(path):
 
 
 class BrickPool:
+    """Stores every distinct brick once. Index 0 stands for an empty brick."""
     def __init__(self):
         self.by_content = {}
         self.bricks = []
@@ -119,6 +121,7 @@ class BrickPool:
 
 
 def blocked(grid):
+    """Pad a grid to whole bricks and split it into blocks of 8 x 8 x 8."""
     shape = np.array(grid.shape)
     pad = (-shape)%8
     padded = np.pad(grid, [(0,n) for n in pad])
@@ -127,6 +130,7 @@ def blocked(grid):
 
 
 def index_volume(grid, pool):
+    """Store the bricks of a grid and return the page table."""
     blocks = blocked(grid)
     result = np.zeros(blocks.shape[:3], dtype="<u2")
     for pos in zip(*np.nonzero(blocks.any(axis=(3,4,5)))):
@@ -161,6 +165,7 @@ def irradiance(grid,palette):
 
 
 def orbit_scene(grid):
+    """Assemble the Relay Belt from copies of a smaller model."""
     # Work in brick coordinates throughout: the full billion-cell grid is never allocated.
     # Rails are written into independent mutable bricks, and merged only where touched.
     dims = (1536,896,768)
@@ -232,6 +237,7 @@ def orbit_scene(grid):
 
 
 def measure(dims,pool,index):
+    """Count filled cells and bytes for the statistics."""
     usage = np.bincount(index.ravel(),minlength=len(pool.bricks)+1)
     occupied = np.array([0]+[np.count_nonzero(np.frombuffer(b,dtype=np.uint8)) for b in pool.bricks])
     return dict(dims=list(dims), filled=int(usage@occupied), bricks=int(np.count_nonzero(index)),
@@ -240,12 +246,14 @@ def measure(dims,pool,index):
 
 
 def serialize(dims,pool,index,palette,probes=None):
+    """Encode a scene in the BVX1 format that the viewer reads."""
     return (struct.pack("<4s5I",b"BVX1",*dims,len(pool.bricks),int(probes is not None))+
             palette.tobytes()+index.tobytes()+b"".join(pool.bricks)+
             (b"" if probes is None else probes.tobytes()))
 
 
 def pack(out):
+    """Pack all scenes and write their statistics."""
     out.mkdir(parents=True,exist_ok=True)
     stats=[]
     for name in SPECS:
@@ -272,6 +280,7 @@ def pack(out):
 
 
 def embed(out,dest):
+    """Write the viewer with all scenes embedded into one HTML file."""
     stats=json.loads((out/"stats.json").read_text())
     entries=[]
     for record in stats:

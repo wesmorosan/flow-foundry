@@ -43,6 +43,7 @@ CENTER = np.array([119.5, 119.5, 118.5])
 
 
 def unit(v):
+    """Return v scaled to length one."""
     v = np.asarray(v, dtype=float)
     return v / np.linalg.norm(v)
 
@@ -53,6 +54,7 @@ UP = unit(np.cross(FRONT, RIGHT))
 
 
 class Frame:
+    """Local coordinate system for a part that is not aligned with the grid."""
     def __init__(self, origin, normal, x_hint=RIGHT):
         self.origin = np.asarray(origin, dtype=float)
         self.n = unit(normal)
@@ -67,6 +69,7 @@ class Frame:
 
 
 def slabs(grid, frame, half_x, half_y, d_min, d_max):
+    """Yield views of the grid around a part, with the local coordinates of their cells."""
     corners = np.array([frame.point(i, j, k) for i, j, k in itertools.product(
         (-half_x, half_x), (-half_y, half_y), (d_min, d_max))])
     low = np.maximum(0, np.floor(corners.min(axis=0)).astype(int))
@@ -83,10 +86,12 @@ def slabs(grid, frame, half_x, half_y, d_min, d_max):
 
 
 def sector(a, start, end):
+    """Test whether an angle in degrees lies between start and end, counterclockwise."""
     return ((a - start) % 360) < ((end - start) % 360)
 
 
 def rod(grid, a, b, radius, material):
+    """Draw a solid cylinder between two points."""
     a = np.asarray(a)
     direction = np.asarray(b) - a
     lo = np.maximum(0, np.floor(np.minimum(a, b) - radius).astype(int))
@@ -102,6 +107,7 @@ def rod(grid, a, b, radius, material):
 
 
 def collector(grid, f):
+    """Outer ring with the mirrors."""
     for dst, x, y, d in slabs(grid, f, 107, 107, -8, 8):
         r = np.hypot(x, y)
         a = (np.degrees(np.arctan2(y, x)) + 360) % 360
@@ -150,6 +156,7 @@ def collector(grid, f):
 
 
 def transit(grid, f):
+    """Inner ring."""
     for dst, x, y, d in slabs(grid, f, 79, 79, -6.5, 7):
         a = (np.degrees(np.arctan2(y,x)) + 360) % 360
         r = np.hypot(x,y)
@@ -173,6 +180,7 @@ def transit(grid, f):
 
 
 def focal_instrument(grid, f):
+    """Telescope tube with its service opening."""
     for dst, x, y, d in slabs(grid, f, 34, 34, -36, 30):
         r = np.hypot(x,y)
         a = (np.degrees(np.arctan2(y,x)) + 360) % 360
@@ -224,6 +232,7 @@ def focal_instrument(grid, f):
 
 
 def solar_wing(grid, f, hx, hy):
+    """One solar panel."""
     for dst, x, y, d in slabs(grid, f, hx+1, hy+1, -3, 3):
         ax, ay = abs(x), abs(y)
         shape = (ax < hx) & (ay < hy) & (ax+ay<hx+hy-2.6)
@@ -238,6 +247,7 @@ def solar_wing(grid, f, hx, hy):
 
 
 def feed_dish(grid, f):
+    """Parabolic dish antenna."""
     for dst,x,y,d in slabs(grid, f, 15, 15, -3, 11):
         r = np.hypot(x,y)
         a = (np.degrees(np.arctan2(y,x)) + 360) % 360
@@ -254,6 +264,7 @@ def feed_dish(grid, f):
 
 
 def service_dock(grid, primary):
+    """Pressurized modules on their support frame."""
     # A two-bay pressure vessel sits outside the gimbal sweep on an A-frame.
     # Each module is a closed pressure shell. The separated end bulkheads and
     # connecting tube are visible when the dock is cut longitudinally.
@@ -295,6 +306,7 @@ def service_dock(grid, primary):
 
 
 def build():
+    """Assemble all parts into one grid."""
     grid = np.zeros((SIZE,SIZE,SIZE), dtype=np.uint8)
     primary = Frame(CENTER, FRONT*.56 - RIGHT*.36 + UP*.75)
     secondary = Frame(CENTER, FRONT*.57 + RIGHT*.81 + UP*.08)

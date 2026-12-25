@@ -27,6 +27,7 @@ NX, NY, NZ = 232, 188, 154
 
 
 def generate():
+    """Build the complete scene as a uint8 grid in [z, y, x] order."""
     rng = np.random.default_rng(4139)
     grid = np.zeros((NZ, NY, NX), np.uint8)
     y, x = np.indices((NY, NX))

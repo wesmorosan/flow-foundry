@@ -11,6 +11,7 @@ import numpy as np
 
 
 def _srgb_to_linear(c):
+    """Convert sRGB values from 0 to 1 to linear light."""
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 

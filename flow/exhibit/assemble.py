@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def probe(path):
+    """Read size, frame rate and frame times of a video with ffprobe."""
     if not path.is_file():
         raise ValueError(f"Missing media: {path}")
     command = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_frames",
@@ -39,10 +40,12 @@ def probe(path):
 
 
 def uri(path, mime):
+    """Return a file as a data URI."""
     return "data:" + mime + ";base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
 
 def telemetry(path, capture):
+    """Read the measurements of a capture and check that they match its frames."""
     if not path.is_file():
         return None
     with path.open(newline="") as src:
@@ -57,6 +60,7 @@ def telemetry(path, capture):
 
 
 def build(media, manifest, output, metrics=None):
+    """Check all captures and write the exhibit as one HTML file."""
     config = json.loads(manifest.read_text())
     measured = json.loads(metrics.read_text()) if metrics else {}
     ids = [row["id"] for row in config["experiments"]]

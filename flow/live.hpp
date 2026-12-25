@@ -1,4 +1,6 @@
 #pragma once
+// The interactive window. The caller supplies the simulation through callbacks.
+
 #include <cstdint>
 #include <functional>
 #include <string>

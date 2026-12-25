@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const patchLighting=globalThis.AtlasPatchLighting;
+  const patchLighting = globalThis.AtlasPatchLighting;
 
   const vertexSource = `#version 300 es
     precision highp float;
@@ -262,269 +262,337 @@
     }`;
 
   function createProgram(gl, fragment) {
-    const program=gl.createProgram();
-    const shaders=[];
+    const program = gl.createProgram();
+    const shaders = [];
     try {
-      for (const [type, source] of [[gl.VERTEX_SHADER,vertexSource],[gl.FRAGMENT_SHADER,fragment]]) {
-        const shader=gl.createShader(type);
+      for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragment]]) {
+        const shader = gl.createShader(type);
         shaders.push(shader);
-        gl.shaderSource(shader,source);
+        gl.shaderSource(shader, source);
         gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
-        gl.attachShader(program,shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+        gl.attachShader(program, shader);
       }
       gl.linkProgram(program);
-      if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
-      const u={};
-      const count=gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS);
-      for (let i=0;i<count;i++) {
-        const name=gl.getActiveUniform(program,i).name;
-        u[name]=gl.getUniformLocation(program,name);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+      const u = {};
+      const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < count; i++) {
+        const name = gl.getActiveUniform(program, i).name;
+        u[name] = gl.getUniformLocation(program, name);
       }
-      return {program,u};
+      return {program, u};
     } catch (e) {
       gl.deleteProgram(program);
       throw e;
     } finally {
-      shaders.forEach(s=>gl.deleteShader(s));
+      shaders.forEach(s => gl.deleteShader(s));
     }
   }
 
   function normalized(v) {
-    const len=Math.hypot(...v);
-    if (!Number.isFinite(len) || len<1e-8) throw Error("Invalid camera direction.");
-    return v.map(n=>n/len);
+    const len = Math.hypot(...v);
+    if (!Number.isFinite(len) || len < 1e-8) throw Error("Invalid camera direction.");
+    return v.map(n => n / len);
   }
-  function cross(a,b) { return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]; }
-  function cameraAxes(eye,target) {
-    const forward=normalized(target.map((v,i)=>v-eye[i]));
-    const right=normalized(cross(forward,Math.abs(forward[2])>.9999?[0,1,0]:[0,0,1]));
-    return {forward,right,up:cross(right,forward)};
+  function cross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   }
-  function clipBounds(dims,fraction,axis) {
-    const lo=[0,0,0], hi=dims.slice();
-    const k=["x","y","z"].indexOf(String(axis).replace("-",""));
-    if (k>=0) {
-      const count=Math.round(dims[k]*Math.min(1,Math.max(0,fraction)));
-      if (axis[0]==="-") lo[k]=dims[k]-count;
-      else hi[k]=count;
+  function cameraAxes(eye, target) {
+    const forward = normalized(target.map((v, i) => v - eye[i]));
+    const right = normalized(cross(forward, Math.abs(forward[2]) > .9999 ? [0, 1, 0] : [0, 0, 1]));
+    return {forward, right, up: cross(right, forward)};
+  }
+  function clipBounds(dims, fraction, axis) {
+    const lo = [0, 0, 0], hi = dims.slice();
+    const k = ["x", "y", "z"].indexOf(String(axis).replace("-", ""));
+    if (k >= 0) {
+      const count = Math.round(dims[k] * Math.min(1, Math.max(0, fraction)));
+      if (axis[0] === "-")
+        lo[k] = dims[k] - count;
+      else
+        hi[k] = count;
     }
-    return {lo,hi};
+    return {lo, hi};
   }
 
   class AtlasRenderer {
     constructor(canvas) {
-      const gl=canvas.getContext("webgl2",{alpha:false,antialias:false,depth:false,stencil:false,
-                                            preserveDrawingBuffer:true,powerPreference:"high-performance"});
-      if (!gl) throw Error("This viewer needs WebGL 2. Enable hardware acceleration or open it in a WebGL 2 browser.");
-      this.gl=gl;
-      this.canvas=canvas;
-      this.floatAccumulation=!!gl.getExtension("EXT_color_buffer_float");
-      this.traceProgram=createProgram(gl,traceSource);
-      this.blurProgram=createProgram(gl,bloomSource);
-      this.displayProgram=createProgram(gl,presentSource);
-      this.fbo=gl.createFramebuffer();
-      this.vao=gl.createVertexArray();
-      this.worldTextures=[];
-      this.targets=[];
-      this.key=null;
-      this.samples=0;
-      this.w=0;
-      this.h=0;
-      this.frameCap=64;
+      const gl = canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        preserveDrawingBuffer: true,
+        powerPreference: "high-performance"
+      });
+      if (!gl)
+        throw Error(
+            "This viewer needs WebGL 2. Enable hardware acceleration or open it in a WebGL 2 browser.");
+      this.gl = gl;
+      this.canvas = canvas;
+      this.floatAccumulation = !!gl.getExtension("EXT_color_buffer_float");
+      this.traceProgram = createProgram(gl, traceSource);
+      this.blurProgram = createProgram(gl, bloomSource);
+      this.displayProgram = createProgram(gl, presentSource);
+      this.fbo = gl.createFramebuffer();
+      this.vao = gl.createVertexArray();
+      this.worldTextures = [];
+      this.targets = [];
+      this.key = null;
+      this.samples = 0;
+      this.w = 0;
+      this.h = 0;
+      this.frameCap = 64;
     }
-    reset() { this.key=null; this.samples=0; }
-    _texture(target,filter) {
-      const gl=this.gl, tex=gl.createTexture();
-      gl.bindTexture(target,tex);
-      gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,filter);
-      gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,filter);
-      for (const wrap of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,...(target===gl.TEXTURE_3D?[gl.TEXTURE_WRAP_R]:[])])
-        gl.texParameteri(target,wrap,gl.CLAMP_TO_EDGE);
+    reset() {
+      this.key = null;
+      this.samples = 0;
+    }
+    _texture(target, filter) {
+      const gl = this.gl, tex = gl.createTexture();
+      gl.bindTexture(target, tex);
+      gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, filter);
+      gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, filter);
+      for (const wrap
+               of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T,
+                   ...(target === gl.TEXTURE_3D ? [gl.TEXTURE_WRAP_R] : [])])
+        gl.texParameteri(target, wrap, gl.CLAMP_TO_EDGE);
       return tex;
     }
     setScene(scene) {
-      const gl=this.gl;
-      const {dims,indirection,atlas,palette,probes}=scene;
-      if (!dims || dims.length!==3 || !Array.from(dims).every(n=>Number.isInteger(n)&&n>0))
+      const gl = this.gl;
+      const {dims, indirection, atlas, palette, probes} = scene;
+      if (!dims || dims.length !== 3 || !Array.from(dims).every(n => Number.isInteger(n) && n > 0))
         throw Error("Invalid voxel dimensions.");
-      const bd=Array.from(dims,n=>Math.ceil(n/8));
-      const records=atlas?.length/512, max3d=gl.getParameter(gl.MAX_3D_TEXTURE_SIZE);
-      if (!(indirection instanceof Uint16Array) || indirection.length!==bd[0]*bd[1]*bd[2] ||
-          !(atlas instanceof Uint8Array) || !Number.isInteger(records) || records>65535 ||
-          !(palette instanceof Uint8Array) || palette.length!==1024 ||
-          (probes && (!(probes instanceof Uint8Array) || probes.length!==indirection.length*3)))
+      const bd = Array.from(dims, n => Math.ceil(n / 8));
+      const records = atlas?.length / 512, max3d = gl.getParameter(gl.MAX_3D_TEXTURE_SIZE);
+      if (!(indirection instanceof Uint16Array) || indirection.length !== bd[0] * bd[1] * bd[2] ||
+          !(atlas instanceof Uint8Array) || !Number.isInteger(records) || records > 65535 ||
+          !(palette instanceof Uint8Array) || palette.length !== 1024 ||
+          (probes && (!(probes instanceof Uint8Array) || probes.length !== indirection.length * 3)))
         throw Error("The scene brick table, atlas or palette is malformed.");
-      const layers=Math.max(1,Math.ceil(atlas.length/65536));
-      if (Math.max(256,...bd,layers)>max3d || Math.max(...bd)>256)
+      const layers = Math.max(1, Math.ceil(atlas.length / 65536));
+      if (Math.max(256, ...bd, layers) > max3d || Math.max(...bd) > 256)
         throw Error("This volume exceeds the supported brick-table dimensions.");
-      for (const page of indirection) if (page>records) throw Error("Missing brick record.");
-      const padded=new Uint8Array(65536*layers);
+      for (const page of indirection)
+        if (page > records) throw Error("Missing brick record.");
+      const padded = new Uint8Array(65536 * layers);
       padded.set(atlas);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-      const made=[];
-      const three=(size,internal,fmt,type,data,filter)=>{
-        const tex=this._texture(gl.TEXTURE_3D,filter);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      const made = [];
+      const three = (size, internal, fmt, type, data, filter) => {
+        const tex = this._texture(gl.TEXTURE_3D, filter);
         made.push(tex);
-        gl.texImage3D(gl.TEXTURE_3D,0,internal,...size,0,fmt,type,data);
+        gl.texImage3D(gl.TEXTURE_3D, 0, internal, ...size, 0, fmt, type, data);
       };
-      three(bd,gl.R16UI,gl.RED_INTEGER,gl.UNSIGNED_SHORT,indirection,gl.NEAREST);
-      three([256,256,layers],gl.R8UI,gl.RED_INTEGER,gl.UNSIGNED_BYTE,padded,gl.NEAREST);
-      made.push(this._texture(gl.TEXTURE_2D,gl.NEAREST));
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,1,0,gl.RGBA,gl.UNSIGNED_BYTE,palette);
-      three(probes?bd:[1,1,1],gl.RGB8,gl.RGB,gl.UNSIGNED_BYTE,probes||new Uint8Array(3),gl.LINEAR);
-      const code=gl.getError();
-      if (code!==gl.NO_ERROR) {
-        made.forEach(t=>gl.deleteTexture(t));
-        throw Error("Voxel texture upload failed (WebGL "+code+").");
+      three(bd, gl.R16UI, gl.RED_INTEGER, gl.UNSIGNED_SHORT, indirection, gl.NEAREST);
+      three([256, 256, layers], gl.R8UI, gl.RED_INTEGER, gl.UNSIGNED_BYTE, padded, gl.NEAREST);
+      made.push(this._texture(gl.TEXTURE_2D, gl.NEAREST));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, palette);
+      three(
+          probes ? bd : [1, 1, 1], gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, probes || new Uint8Array(3), gl.LINEAR);
+      const code = gl.getError();
+      if (code !== gl.NO_ERROR) {
+        made.forEach(t => gl.deleteTexture(t));
+        throw Error("Voxel texture upload failed (WebGL " + code + ").");
       }
-      let patch=null;
-      try { patch=patchLighting ? patchLighting.upload(gl,scene) : null; }
-      catch (err) { made.forEach(t=>gl.deleteTexture(t)); throw err; }
-      if(this.patch) this.patch.dispose(gl);
-      this.patch=patch;
-      this.worldTextures.forEach(t=>gl.deleteTexture(t));
-      this.worldTextures=made;
-      this.world=scene;
-      this.bd=bd;
+      let patch = null;
+      try {
+        patch = patchLighting ? patchLighting.upload(gl, scene) : null;
+      } catch (err) {
+        made.forEach(t => gl.deleteTexture(t));
+        throw err;
+      }
+      if (this.patch) this.patch.dispose(gl);
+      this.patch = patch;
+      this.worldTextures.forEach(t => gl.deleteTexture(t));
+      this.worldTextures = made;
+      this.world = scene;
+      this.bd = bd;
       this.reset();
     }
     _attach(texture) {
-      const gl=this.gl;
-      gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+      const gl = this.gl;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
     }
-    _resize(w,h) {
-      const gl=this.gl;
-      this.targets.forEach(t=>gl.deleteTexture(t));
-      this.targets=[];
+    _resize(w, h) {
+      const gl = this.gl;
+      this.targets.forEach(t => gl.deleteTexture(t));
+      this.targets = [];
       if (this.bloomTexture) gl.deleteTexture(this.bloomTexture);
-      this.w=w; this.h=h; this.bw=Math.max(1,Math.ceil(w/3)); this.bh=Math.max(1,Math.ceil(h/3));
-      const make=(width,height,floating,filter)=>{
-        const tex=this._texture(gl.TEXTURE_2D,filter);
-        gl.texImage2D(gl.TEXTURE_2D,0,floating?gl.RGBA16F:gl.RGBA8,width,height,0,gl.RGBA,
-                      floating?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
+      this.w = w;
+      this.h = h;
+      this.bw = Math.max(1, Math.ceil(w / 3));
+      this.bh = Math.max(1, Math.ceil(h / 3));
+      const make = (width, height, floating, filter) => {
+        const tex = this._texture(gl.TEXTURE_2D, filter);
+        gl.texImage2D(
+            gl.TEXTURE_2D, 0, floating ? gl.RGBA16F : gl.RGBA8, width, height, 0, gl.RGBA,
+            floating ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
         this._attach(tex);
         return tex;
       };
-      let first=make(w,h,this.floatAccumulation,gl.NEAREST);
-      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE && this.floatAccumulation) {
+      let first = make(w, h, this.floatAccumulation, gl.NEAREST);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && this.floatAccumulation) {
         gl.deleteTexture(first);
-        this.floatAccumulation=false;
-        first=make(w,h,false,gl.NEAREST);
+        this.floatAccumulation = false;
+        first = make(w, h, false, gl.NEAREST);
       }
-      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
         throw Error("Could not allocate the render target. Try a smaller viewer window.");
-      this.targets=[first,make(w,h,this.floatAccumulation,gl.NEAREST)];
-      this.bloomTexture=make(this.bw,this.bh,false,gl.LINEAR);
+      this.targets = [first, make(w, h, this.floatAccumulation, gl.NEAREST)];
+      this.bloomTexture = make(this.bw, this.bh, false, gl.LINEAR);
       this.reset();
     }
-    _bind(unit,target,t) {
-      const gl=this.gl;
-      gl.activeTexture(gl.TEXTURE0+unit);
-      gl.bindTexture(target,t);
+    _bind(unit, target, t) {
+      const gl = this.gl;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(target, t);
     }
     render(options) {
       if (!this.world) throw Error("Select a volume first.");
-      const gl=this.gl,w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+      const gl = this.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
       if (!w || !h) return 0;
-      if (w!==this.w || h!==this.h) this._resize(w,h);
-      const {eye,target,fov=36,clip=1,clipAxis="z",carve=null,mode="beauty",
-             sun=[-.45,-.58,.85],sky=[.11,.16,.22],exposure=1,quality="still",sunColor=[1,.94,.84]}=options;
-      const key=JSON.stringify([eye,target,fov,clip,clipAxis,carve,mode,sun,sky,exposure,quality,sunColor]);
-      if(this.key!==key){ this.samples=0; this.key=key; }
-      const limit=quality==="moving"?1:this.frameCap;
-      if(this.samples>=limit) return this.samples;
-      const {forward,right,up}=cameraAxes(eye,target), {lo,hi}=clipBounds(this.world.dims,clip,clipAxis);
-      const {program,u}=this.traceProgram, index=this.samples, style=["beauty","normals","steps","bricks","material"].indexOf(mode);
+      if (w !== this.w || h !== this.h) this._resize(w, h);
+      const {
+        eye,
+        target,
+        fov = 36,
+        clip = 1,
+        clipAxis = "z",
+        carve = null,
+        mode = "beauty",
+        sun = [-.45, -.58, .85],
+        sky = [.11, .16, .22],
+        exposure = 1,
+        quality = "still",
+        sunColor = [1, .94, .84]
+      } = options;
+      const key = JSON.stringify(
+          [eye, target, fov, clip, clipAxis, carve, mode, sun, sky, exposure, quality, sunColor]);
+      if (this.key !== key) {
+        this.samples = 0;
+        this.key = key;
+      }
+      const limit = quality === "moving" ? 1 : this.frameCap;
+      if (this.samples >= limit) return this.samples;
+      const {forward, right, up} = cameraAxes(eye, target),
+                             {lo, hi} = clipBounds(this.world.dims, clip, clipAxis);
+      const {program, u} = this.traceProgram, index = this.samples,
+                      style = ["beauty", "normals", "steps", "bricks", "material"].indexOf(mode);
       gl.bindVertexArray(this.vao);
-      gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.CULL_FACE);
-      gl.viewport(0,0,w,h);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.disable(gl.CULL_FACE);
+      gl.viewport(0, 0, w, h);
       this._attach(this.targets[index & 1]);
       gl.useProgram(program);
-      gl.uniform3iv(u.boundsLo,lo); gl.uniform3iv(u.boundsHi,hi);
-      gl.uniform4fv(u.sphere,carve||[0,0,0,0]);
-      for(const [name,v] of Object.entries({eye,forward,right,up,sun:normalized(sun),sky,sunColor}))
-        gl.uniform3fv(u[name],v);
-      gl.uniform2f(u.resolution,w,h);
-      gl.uniform1f(u.tanHalfFov,Math.tan(fov*Math.PI/360));
-      gl.uniform1f(u.exposure,exposure);
-      gl.uniform1i(u.sampleIndex,index);
-      gl.uniform1i(u.style,Math.max(0,style));
-      gl.uniform1i(u.moving,quality==="moving");
-      const original=clip>=1 && !(carve && carve[3]>0);
-      gl.uniform1i(u.useProbes,!!this.world.probes && original);
-      gl.uniform1i(u.usePatches||null,!!this.patch?.count && original && quality!=="moving");
-      if(this.patch) this.patch.bind(gl,program,u,5);
-      gl.uniform1i(u.lowPrecision,!this.floatAccumulation);
-      const [page,brick,palette,probes]=this.worldTextures;
-      for(const [unit,name,targetType,texture] of [[0,"pageTable",gl.TEXTURE_3D,page],[1,"brickData",gl.TEXTURE_3D,brick],
-          [2,"materials",gl.TEXTURE_2D,palette],[3,"history",gl.TEXTURE_2D,this.targets[1-(index&1)]],[4,"probes",gl.TEXTURE_3D,probes]]){
-        this._bind(unit,targetType,texture);
-        gl.uniform1i(u[name],unit);
+      gl.uniform3iv(u.boundsLo, lo);
+      gl.uniform3iv(u.boundsHi, hi);
+      gl.uniform4fv(u.sphere, carve || [0, 0, 0, 0]);
+      for (const [name, v] of Object.entries({eye, forward, right, up, sun: normalized(sun), sky, sunColor}))
+        gl.uniform3fv(u[name], v);
+      gl.uniform2f(u.resolution, w, h);
+      gl.uniform1f(u.tanHalfFov, Math.tan(fov * Math.PI / 360));
+      gl.uniform1f(u.exposure, exposure);
+      gl.uniform1i(u.sampleIndex, index);
+      gl.uniform1i(u.style, Math.max(0, style));
+      gl.uniform1i(u.moving, quality === "moving");
+      const original = clip >= 1 && !(carve && carve[3] > 0);
+      gl.uniform1i(u.useProbes, !!this.world.probes && original);
+      gl.uniform1i(u.usePatches || null, !!this.patch?.count && original && quality !== "moving");
+      if (this.patch) this.patch.bind(gl, program, u, 5);
+      gl.uniform1i(u.lowPrecision, !this.floatAccumulation);
+      const [page, brick, palette, probes] = this.worldTextures;
+      for (const [unit, name, targetType, texture] of [
+               [0, "pageTable", gl.TEXTURE_3D, page], [1, "brickData", gl.TEXTURE_3D, brick],
+               [2, "materials", gl.TEXTURE_2D, palette],
+               [3, "history", gl.TEXTURE_2D, this.targets[1 - (index & 1)]],
+               [4, "probes", gl.TEXTURE_3D, probes]]) {
+        this._bind(unit, targetType, texture);
+        gl.uniform1i(u[name], unit);
       }
-      gl.drawArrays(gl.TRIANGLES,0,3);
-      if(style<=0){
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (style <= 0) {
         this._attach(this.bloomTexture);
-        gl.viewport(0,0,this.bw,this.bh);
-        const b=this.blurProgram;
-        gl.useProgram(b.program); this._bind(0,gl.TEXTURE_2D,this.targets[index&1]);
-        gl.uniform1i(b.u.source,0); gl.uniform1i(b.u.lowPrecision,!this.floatAccumulation);
-        gl.uniform2f(b.u.texel,1/w,1/h); gl.drawArrays(gl.TRIANGLES,0,3);
+        gl.viewport(0, 0, this.bw, this.bh);
+        const b = this.blurProgram;
+        gl.useProgram(b.program);
+        this._bind(0, gl.TEXTURE_2D, this.targets[index & 1]);
+        gl.uniform1i(b.u.source, 0);
+        gl.uniform1i(b.u.lowPrecision, !this.floatAccumulation);
+        gl.uniform2f(b.u.texel, 1 / w, 1 / h);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
-      const d=this.displayProgram;
-      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-      gl.viewport(0,0,w,h);
+      const d = this.displayProgram;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, w, h);
       gl.useProgram(d.program);
-      this._bind(0,gl.TEXTURE_2D,this.targets[index&1]); this._bind(1,gl.TEXTURE_2D,this.bloomTexture);
-      gl.uniform1i(d.u.source,0); gl.uniform1i(d.u.bloom,1); gl.uniform1i(d.u.lowPrecision,!this.floatAccumulation);
-      gl.uniform1i(d.u.beauty,style<=0); gl.uniform2f(d.u.texel,1/w,1/h);
-      gl.drawArrays(gl.TRIANGLES,0,3);
+      this._bind(0, gl.TEXTURE_2D, this.targets[index & 1]);
+      this._bind(1, gl.TEXTURE_2D, this.bloomTexture);
+      gl.uniform1i(d.u.source, 0);
+      gl.uniform1i(d.u.bloom, 1);
+      gl.uniform1i(d.u.lowPrecision, !this.floatAccumulation);
+      gl.uniform1i(d.u.beauty, style <= 0);
+      gl.uniform2f(d.u.texel, 1 / w, 1 / h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
       return ++this.samples;
     }
     // Picking is deliberately independent of the last framebuffer. A cut/edit
     // can be picked correctly even on the first frame after a view change.
-    pick(eye,target,fov,ndcX,ndcY,clip=1,carve=null,clipAxis="z") {
-      if(!this.world) return null;
-      const {dims,indirection,atlas}=this.world, {lo,hi}=clipBounds(dims,clip,clipAxis);
-      if (lo.some((v,i)=>v>=hi[i])) return null;
-      const {forward,right,up}=cameraAxes(eye,target), k=Math.tan(fov*Math.PI/360);
-      const aspect=this.canvas.width/Math.max(1,this.canvas.height);
-      const dir=normalized(forward.map((v,i)=>v+k*(right[i]*ndcX*aspect+up[i]*ndcY)));
-      let start=0,end=Infinity;
-      for(let i=0;i<3;i++){
-        if(Math.abs(dir[i])<1e-12){
-          if(eye[i]<lo[i] || eye[i]>=hi[i]) return null;
-        }else{
-          const a=(lo[i]-eye[i])/dir[i],b=(hi[i]-eye[i])/dir[i];
-          start=Math.max(start,Math.min(a,b)); end=Math.min(end,Math.max(a,b));
+    pick(eye, target, fov, ndcX, ndcY, clip = 1, carve = null, clipAxis = "z") {
+      if (!this.world) return null;
+      const {dims, indirection, atlas} = this.world, {lo, hi} = clipBounds(dims, clip, clipAxis);
+      if (lo.some((v, i) => v >= hi[i])) return null;
+      const {forward, right, up} = cameraAxes(eye, target), k = Math.tan(fov * Math.PI / 360);
+      const aspect = this.canvas.width / Math.max(1, this.canvas.height);
+      const dir = normalized(forward.map((v, i) => v + k * (right[i] * ndcX * aspect + up[i] * ndcY)));
+      let start = 0, end = Infinity;
+      for (let i = 0; i < 3; i++) {
+        if (Math.abs(dir[i]) < 1e-12) {
+          if (eye[i] < lo[i] || eye[i] >= hi[i]) return null;
+        } else {
+          const a = (lo[i] - eye[i]) / dir[i], b = (hi[i] - eye[i]) / dir[i];
+          start = Math.max(start, Math.min(a, b));
+          end = Math.min(end, Math.max(a, b));
         }
       }
-      if(start>=end) return null;
-      const cell=eye.map((v,i)=>Math.min(hi[i]-1,Math.max(lo[i],Math.floor(v+(start+1e-7)*dir[i]))));
-      const next=cell.map((v,i)=>Math.abs(dir[i])<1e-12?Infinity:(v+(dir[i]>0?1:0)-eye[i])/dir[i]);
-      const delta=dir.map(v=>1/Math.abs(v));
-      const [bx,by]=this.bd;
-      for(let t=start;t<end;){
-        const [x,y,z]=cell, page=indirection[(x>>3)+bx*((y>>3)+by*(z>>3))];
-        if(page && atlas[(page-1)*512+(x&7)+(y&7)*8+(z&7)*64]){
-          const center=cell.map(n=>n+.5);
-          if(!carve || Math.hypot(...center.map((v,i)=>v-carve[i]))>carve[3]) return center;
+      if (start >= end) return null;
+      const cell =
+          eye.map((v, i) => Math.min(hi[i] - 1, Math.max(lo[i], Math.floor(v + (start + 1e-7) * dir[i]))));
+      const next = cell.map(
+          (v, i) => Math.abs(dir[i]) < 1e-12 ? Infinity : (v + (dir[i] > 0 ? 1 : 0) - eye[i]) / dir[i]);
+      const delta = dir.map(v => 1 / Math.abs(v));
+      const [bx, by] = this.bd;
+      for (let t = start; t < end;) {
+        const [x, y, z] = cell, page = indirection[(x >> 3) + bx * ((y >> 3) + by * (z >> 3))];
+        if (page && atlas[(page - 1) * 512 + (x & 7) + (y & 7) * 8 + (z & 7) * 64]) {
+          const center = cell.map(n => n + .5);
+          if (!carve || Math.hypot(...center.map((v, i) => v - carve[i])) > carve[3]) return center;
         }
-        t=Math.min(...next);
-        if(t>=end-1e-9) break;
-        for(let i=0;i<3;i++) if(next[i]<=t+1e-9) {cell[i]+=Math.sign(dir[i]); next[i]+=delta[i];}
+        t = Math.min(...next);
+        if (t >= end - 1e-9) break;
+        for (let i = 0; i < 3; i++)
+          if (next[i] <= t + 1e-9) {
+            cell[i] += Math.sign(dir[i]);
+            next[i] += delta[i];
+          }
       }
       return null;
     }
     dispose() {
-      const gl=this.gl;
-      if(this.patch) this.patch.dispose(gl);
-      [...this.targets,...this.worldTextures,this.bloomTexture].filter(Boolean).forEach(t=>gl.deleteTexture(t));
-      [this.traceProgram,this.blurProgram,this.displayProgram].forEach(p=>gl.deleteProgram(p.program));
-      gl.deleteFramebuffer(this.fbo); gl.deleteVertexArray(this.vao);
-      this.world=null;
+      const gl = this.gl;
+      if (this.patch) this.patch.dispose(gl);
+      [...this.targets, ...this.worldTextures, this.bloomTexture].filter(Boolean).forEach(
+          t => gl.deleteTexture(t));
+      [this.traceProgram, this.blurProgram, this.displayProgram].forEach(p => gl.deleteProgram(p.program));
+      gl.deleteFramebuffer(this.fbo);
+      gl.deleteVertexArray(this.vao);
+      this.world = null;
     }
   }
-  globalThis.AtlasRenderer=AtlasRenderer;
+  globalThis.AtlasRenderer = AtlasRenderer;
 })();
