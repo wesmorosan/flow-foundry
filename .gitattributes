@@ -1,6 +1,2 @@
 # Languages shown on GitHub: count the sources, not the built pages.
-Flow-Foundry.html linguist-generated linguist-detectable=false
-Volume-Atlas.html linguist-generated linguist-detectable=false
-*.html linguist-detectable=false
-* linguist-vendored
-*.html linguist-vendored=false
+*.html linguist-generated linguist-detectable=false
