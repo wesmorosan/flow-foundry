@@ -1,3 +1,4 @@
-# Built pages. The sources are in flow/ and atlas/.
-Flow-Foundry.html linguist-generated
-Volume-Atlas.html linguist-generated
+# Languages shown on GitHub: count the sources, not the built pages.
+Flow-Foundry.html linguist-generated linguist-detectable=false
+Volume-Atlas.html linguist-generated linguist-detectable=false
+*.html linguist-detectable=false
