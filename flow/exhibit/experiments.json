@@ -1,0 +1,40 @@
+{
+  "solverNote": "The solver transports heat and smoke and projects velocity against solid voxel boundaries. These captures use the CPU reference path. Run the live solver from a CUDA-enabled desktop build.",
+  "experiments": [
+    {
+      "id": "ember-loom",
+      "title": "The Ember Loom",
+      "diagnostic": "Thermal",
+      "story": "Three ceramic injectors point upward beneath a split refractory arch. A suspended deflector sits between the two rear heat exchangers.",
+      "observation": "Follow the central jet toward the V-shaped deflector. Scrub the thermal view to see where hot gas reaches the underside and spreads beyond the injector mouths.",
+      "comparison": {
+        "file": "ember-loom-open.mp4",
+        "label": "Baffle test",
+        "left": "Baffle installed",
+        "right": "Baffle withdrawn"
+      }
+    },
+    {
+      "id": "crossdraft",
+      "title": "Crosswind Flume",
+      "diagnostic": "Thermal",
+      "story": "Three horizontal injectors feed a row of staggered turning vanes. An elevated service bridge spans the flume.",
+      "observation": "Follow the flow from the left-hand injectors through the passages beneath the bridge. Use the comparison wipe to inspect the plume along the route to the ribbed exhaust hood."
+    },
+    {
+      "id": "counterflow",
+      "title": "Counterflow Iris",
+      "diagnostic": "Thermal",
+      "story": "Two angled jets point toward a segmented ceramic ring. A smaller pilot rises from the deck between them.",
+      "observation": "With imposed crosswind set to zero, the opposing inlets and buoyancy drive this shot. Use the cyan alignment strips to locate the iris and inspect what happens in its opening."
+    },
+    {
+      "id": "fault-kiln",
+      "title": "Fault Kiln / Reheated",
+      "diagnostic": "Thermal",
+      "optional": true,
+      "story": "The original Fault Kiln voxel model now supplies the collision geometry for the flow solver. Three inlets sit above exposed surfaces.",
+      "observation": "Look for low plumes developing against the terraces. The import samples the voxel model and gives emissive surface materials priority when placing the inlets."
+    }
+  ]
+}

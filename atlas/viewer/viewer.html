@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141718">
+  <title>Volume Atlas</title>
+  <style>/*__ATLAS_CSS__*/</style>
+</head>
+<body>
+  <div id="app">
+    <header class="masthead">
+      <div class="brand"><span class="wordmark">Volume Atlas</span></div>
+      <nav class="head-actions" aria-label="Viewer">
+        <button type="button" class="head-btn mobile-scenes" id="browse" aria-controls="rail" aria-expanded="false"><i data-icon="gallery"></i>Scenes</button>
+        <button type="button" class="head-btn" id="help" aria-label="Viewer controls"><i data-icon="keyboard"></i><span>Controls</span></button>
+        <button type="button" class="head-btn" id="fullscreen" aria-label="Fullscreen"><i data-icon="expand"></i><span>Fullscreen</span></button>
+      </nav>
+    </header>
+    <div class="workspace">
+      <aside class="rail" id="rail" aria-label="Scene library and rendering settings">
+        <div class="rail-heading"><h2>Scene library</h2><button class="icon-btn rail-close" id="close-rail" aria-label="Close scene library"><i data-icon="close"></i></button></div>
+        <div class="scene-list" id="scenes"></div>
+        <section class="display-settings">
+          <h2>Rendering</h2>
+          <label for="view-mode">View</label>
+          <select id="view-mode" data-live>
+            <option value="beauty">Lit materials</option><option value="material">Albedo</option><option value="normals">Surface normals</option><option value="steps">Traversal cost</option><option value="bricks">Brick layout</option>
+          </select>
+          <label for="quality">Quality</label>
+          <select id="quality" data-live><option value="balanced">Balanced</option><option value="fine">Fine detail</option><option value="fast">Fast preview</option></select>
+        </section>
+      </aside>
+      <button class="scrim" id="scrim" aria-label="Close scene library" tabindex="-1"></button>
+      <main>
+        <section class="viewport" id="stage" aria-label="Voxel scene viewport">
+          <img id="preview" alt="">
+          <canvas id="canvas" tabindex="0" aria-label="3D scene. Drag to orbit, scroll to zoom, shift-drag to pan. See Controls for keyboard shortcuts."></canvas>
+          <div class="view-meta"><span class="live-dot"></span><span id="view-label">Loading scene</span></div>
+          <div class="sampler" id="sampler"></div>
+          <div class="preview-notice" id="notice" role="status" hidden></div>
+          <div class="tools" role="group" aria-label="Scene tools">
+            <button type="button" id="home" class="tool solo" title="Reset camera, section and brush preview (H)" aria-label="Reset view" data-live><i data-icon="home"></i></button>
+            <button type="button" id="spin" class="tool solo" title="Turntable (Space)" aria-label="Turntable" aria-pressed="false" data-live><i data-icon="play"></i></button>
+            <span class="tool-rule"></span>
+            <button type="button" id="section-tool" class="tool" aria-expanded="false" aria-controls="section-panel" data-live><i data-icon="slice"></i>Section</button>
+            <button type="button" id="carve-tool" class="tool" aria-expanded="false" aria-controls="carve-panel" data-live><i data-icon="carve"></i>Excavate</button>
+          </div>
+          <section class="tool-panel" id="section-panel" hidden aria-labelledby="section-title">
+            <div class="panel-top"><h2 id="section-title">Section plane</h2><button class="icon-btn dismiss" aria-label="Close section controls"><i data-icon="close"></i></button></div>
+            <div class="axis-row"><span>Axis</span><div class="segmented" role="group" aria-label="Section axis">
+              <button data-axis="x">X</button><button data-axis="y" aria-pressed="true">Y</button><button data-axis="z">Z</button>
+            </div><button id="flip" class="icon-btn" title="Reverse cut direction" aria-label="Reverse cut direction" aria-pressed="false"><i data-icon="flip"></i></button></div>
+            <label class="range-label" for="depth">Depth <output id="depth-value">0%</output></label>
+            <input id="depth" type="range" min="0" max="100" step="1" value="0">
+            <button class="text-btn" id="clear-section">Restore full volume</button>
+          </section>
+          <section class="tool-panel" id="carve-panel" hidden aria-labelledby="carve-title">
+            <div class="panel-top"><h2 id="carve-title">Spherical excavation</h2><button class="icon-btn dismiss" aria-label="Close excavation controls"><i data-icon="close"></i></button></div>
+            <p id="carve-hint">Click a surface to preview a spherical cut.</p>
+            <label class="range-label" for="radius">Radius <output id="radius-value">24 voxels</output></label>
+            <input id="radius" type="range" min="2" max="80" step="1" value="24">
+            <div class="edit-actions">
+              <button class="edit-primary" id="apply-cut" disabled>Apply cut</button><button id="clear-carve" disabled>Clear preview</button>
+              <button id="undo-cut" disabled>Undo cut</button><button id="save-vox" disabled>Save .vox</button>
+            </div>
+            <div class="edit-footer"><span id="edit-state" role="status"></span><button class="text-btn" id="restore-cuts" hidden>Restore original</button></div>
+          </section>
+        </section>
+        <section class="caption" aria-labelledby="scene-title">
+          <div class="caption-copy"><h1 id="scene-title">Volume Atlas</h1><p id="scene-description"></p>
+            <div class="caption-actions"><button type="button" class="inspect-btn" id="inspect" data-live hidden><span>Inspect volume</span><i data-icon="focus"></i></button><button type="button" class="data-btn" id="volume-details">Volume data</button></div>
+          </div>
+          <dl class="stats"><div><dt>Volume</dt><dd id="dimensions">—</dd></div><div><dt>Filled cells</dt><dd id="filled">—</dd></div><div><dt>Placed bricks</dt><dd id="bricks">—</dd></div><div><dt>Unique bricks</dt><dd id="unique">—</dd></div></dl>
+        </section>
+      </main>
+    </div>
+  </div>
+  <dialog id="data-dialog">
+    <div class="panel-top"><h2 id="data-title">Volume data</h2><button id="close-data" class="icon-btn" aria-label="Close volume data"><i data-icon="close"></i></button></div>
+    <dl class="volume-data" id="data-rows"></dl>
+  </dialog>
+  <dialog id="help-dialog">
+    <div class="panel-top"><h2>Viewer controls</h2><button id="close-help" class="icon-btn" aria-label="Close controls"><i data-icon="close"></i></button></div>
+    <dl class="keys">
+      <div><dt>Orbit</dt><dd>Drag or arrow keys</dd></div>
+      <div><dt>Pan</dt><dd>Shift-drag or right-drag</dd></div>
+      <div><dt>Zoom</dt><dd>Scroll, pinch, or + / −</dd></div>
+      <div><dt>Reset view and preview</dt><dd>H</dd></div>
+      <div><dt>Turntable</dt><dd>Space</dd></div>
+      <div><dt>Switch scene</dt><dd id="scene-keys">1 – 3</dd></div>
+      <div><dt>Place excavation</dt><dd>Open Excavate and click a surface</dd></div>
+    </dl>
+  </dialog>
+  <script>/*__ATLAS_DATA__*/</script>
+  <script>/*__ATLAS_ENGINE__*/</script>
+  <script>/*__ATLAS_UI__*/</script>
+</body>
+</html>

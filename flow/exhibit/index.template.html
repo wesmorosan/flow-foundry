@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#191817">
+  <title>Flow Foundry</title>
+  <style>/*__EXHIBIT_STYLE__*/</style>
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner"><div class="brand"><b>Flow Foundry</b><span class="brand-series">Rendering studies</span></div><span class="credit">Wes Morosan<span> / Graphics programming</span></span></div>
+  </header>
+  <main>
+    <div class="intro">
+      <div><p class="eyebrow">Voxel fluid simulation</p><h1>Flow Foundry</h1></div>
+      <p class="lede">How much can a single baffle change a plume? These experiments put solid geometry, heat and velocity on the same voxel grid. Scrub the flow to see what happens around the obstacles.</p>
+    </div>
+    <div class="workspace">
+      <aside class="library">
+        <h2 class="eyebrow">Experiments</h2>
+        <div id="scene-list" aria-label="Select experiment"></div>
+        <div class="scene-story">
+          <h2 id="story-title">Experiment</h2>
+          <p id="story"></p>
+        </div>
+      </aside>
+      <section id="player" aria-label="Synchronized simulation captures">
+        <div class="player-head"><div class="capture-label"><i></i>Reference capture</div>
+          <div class="channels" role="group" aria-label="Capture channel">
+            <button type="button" data-channel="beauty" aria-pressed="true">Beauty</button>
+            <button type="button" data-channel="diagnostic" id="diagnostic-label" aria-pressed="false">Thermal</button>
+            <button type="button" data-channel="compare" aria-pressed="false">Compare</button>
+            <button type="button" data-channel="baffle" id="baffle-label" aria-pressed="false" hidden>Baffle test</button>
+          </div>
+        </div>
+        <div class="stage" id="stage" data-channel="beauty">
+          <img id="still" alt="">
+          <video id="beauty" preload="auto" muted playsinline disablepictureinpicture aria-label="Beauty capture"></video>
+          <video id="diagnostic" preload="auto" muted playsinline disablepictureinpicture aria-label="Diagnostic capture"></video>
+          <video id="variant" preload="auto" muted playsinline disablepictureinpicture aria-label="Baffle withdrawn capture"></video>
+          <div class="wipe" id="wipe" hidden>
+            <div class="divider" id="divider"><span>◀ &nbsp; ▶</span></div>
+            <input id="split" type="range" min="0" max="100" step="0.1" value="55" aria-label="Comparison boundary">
+            <span class="badge left" id="badge-a">Beauty</span><span class="badge right" id="badge-b">Thermal</span>
+          </div>
+          <div class="legend" id="legend" aria-label="Normalized simulated temperature, weighted by smoke opacity, from cooler to hotter" title="Normalized temperature weighted by smoke opacity" hidden>Cooler <i></i> Hotter</div>
+          <p class="notice" id="notice" role="status" hidden></p>
+        </div>
+        <div class="transport">
+          <button type="button" id="play" class="play" aria-label="Play capture" title="Play or pause (Space)" disabled><i data-icon="play"></i></button>
+          <div class="steppers"><button type="button" id="previous" class="icon" aria-label="Previous frame" title="Previous frame (←)" disabled><i data-icon="previous"></i></button><button type="button" id="next" class="icon" aria-label="Next frame" title="Next frame (→)" disabled><i data-icon="next"></i></button></div>
+          <label class="sr" for="timeline">Capture frame</label><input id="timeline" type="range" min="0" max="1" value="0" step="1" disabled>
+          <output id="frame" for="timeline">—</output>
+          <button type="button" id="fullscreen" class="icon" aria-label="Enter fullscreen" title="Fullscreen"><i data-icon="expand"></i></button>
+        </div>
+      </section>
+    </div>
+    <div class="notes">
+      <section><h2 class="eyebrow">Inside the volume</h2><p id="observation"></p></section>
+      <section><h2 class="eyebrow">Capture data</h2><dl id="facts"></dl>
+        <div class="telemetry" id="telemetry" hidden><div class="metric-head"><span id="smoke-label">Active smoke cells</span><output id="smoke"></output></div>
+          <svg id="trace" role="img" aria-label="Active smoke cells over the capture with the selected frame marked" viewBox="0 0 220 36" preserveAspectRatio="none">
+            <path id="curve-b" class="curve alt"></path><path id="curve-a" class="curve"></path><line id="cursor" x1="0" x2="0" y1="0" y2="36"></line>
+          </svg>
+          <div class="metric-foot"><span>Density &gt; 0.01</span><span id="sim-time"></span></div>
+        </div>
+      </section>
+      <section><h2 class="eyebrow">Native simulation</h2><p id="solver-note"></p><code class="command">flow_foundry --backend cuda --live</code></section>
+    </div>
+    <details class="study" id="study" hidden>
+      <summary><span>Baffle study</span><span class="study-action">Inspect field slice</span></summary>
+      <p id="study-copy">At 5.50 simulated seconds, the installed baffle turns the center jet along its underside. Withdraw it and the jet rises through the opening. The last panel measures the density change in cells that are fluid in both runs.</p>
+      <button type="button" class="plate-zoom" id="plate-zoom" aria-pressed="false" aria-controls="plate-scroll">View at full resolution</button>
+      <div id="plate-scroll" tabindex="0" aria-label="Engineering plate"><img id="study-plate" alt="X–Z slice at grid Y index 43. Panels show smoke density and in-plane velocity with the baffle installed and withdrawn, followed by absolute density difference on shared fluid cells." loading="lazy"></div>
+    </details>
+    <details class="study">
+      <summary><span>How CUDA builds a frame</span><span class="study-action">Explore the pipeline</span></summary>
+      <ol class="pipeline">
+        <li><strong>Build the chamber.</strong> Procedural machinery or an imported .vox model supplies material IDs for solid cells. The spaces between them hold smoke density and heat. Velocity lives on the cell faces.</li>
+        <li><strong>Move the gas.</strong> GPU threads trace the flow backward to sample the previous state. Injectors add hot gas, buoyancy lifts it, and vorticity confinement reinforces small swirls.</li>
+        <li><strong>Enforce the walls.</strong> A pressure solve corrects the velocities on the 128 × 80 × 96 grid. Gas can move along the underside of the keel, while the solid faces block flow through it.</li>
+        <li><strong>Render the volume.</strong> One ray per pixel skips empty 8 × 8 × 8 bricks, integrates emission and scattered light through the gas, and stops at the first solid. Switching to thermal view reads the same simulated state.</li>
+      </ol>
+    </details>
+  </main>
+  <script>/*__EXHIBIT_DATA__*/</script>
+  <script>/*__EXHIBIT_JS__*/</script>
+</body>
+</html>
