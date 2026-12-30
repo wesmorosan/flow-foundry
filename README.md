@@ -1,28 +1,30 @@
 # Flow Foundry
 
-**Author:** [Wes Morosan](https://github.com/WesMorosan) · **Built with:** C++17, CUDA, WebGL 2, Python
+![The Ember Loom: smoke from three injectors splits around a suspended wedge](docs/flow-foundry.jpg)
 
-A fluid simulation and a sparse voxel renderer, both built on voxel grids.
+`C++17` · `CUDA` · `WebGL 2` · `Python`
+
+Two voxel projects in one repo: a smoke simulation and a sparse voxel renderer.
 
 - **Flow Foundry** (`flow/`) simulates heated smoke around voxel machinery with CUDA. The solid geometry and the fluid share one grid, so every solid voxel blocks, splits and redirects the flow. A CUDA ray tracer renders both together.
 - **Volume Atlas** (`atlas/`) renders worlds that are solid all the way through, in WebGL 2. You can slice them open, excavate them and look inside.
 
-![The Ember Loom: smoke from three injectors splits around a suspended wedge](docs/flow-foundry.jpg)
+## Demos
 
-## Try it without building
-
-Both exhibits are single files that work offline. Download one and open it in a desktop browser with WebGL 2.
+No build needed: download either file and open it in a desktop browser with WebGL 2. Both work offline.
 
 | File | Contents |
 |---|---|
 | `Flow-Foundry.html` | Recordings of the four experiments, with temperature views and the baffle comparison |
 | `Volume-Atlas.html` | The interactive gallery with four voxel scenes, section plane and excavation tool |
 
-## Build
+## Building
 
 Requirements: CMake 3.24 and a C++17 compiler. The GPU backend also needs the CUDA toolkit 11.8 or newer. Without it, the CPU backend runs the same equations.
 
 ```powershell
+git clone https://github.com/wesmorosan/flow-foundry
+cd flow-foundry
 cmake -S . -B build -DFLOW_ENABLE_CUDA=ON -DFLOW_BUILD_TESTS=ON
 cmake --build build --config Release --parallel
 ctest --test-dir build -C Release --output-on-failure
@@ -68,7 +70,7 @@ The regression test checks stability, impermeable walls, the pressure projection
 
 ### The baffle experiment
 
-The Ember Loom runs twice from the same state. In the second run the wedge above the injectors, 2,824 voxels, is gone. Everything else is identical, so every difference is caused by the geometry. After 5.5 simulated seconds the density differs by up to 0.74 on a scale where fresh smoke is about 1. [Data and method](flow/study/README.md)
+The Ember Loom runs twice from the same state. In the second run the wedge above the injectors, 2,824 voxels, is gone. Nothing else changes. After 5.5 simulated seconds the density differs by up to 0.74 on a scale where fresh smoke is about 1. [Data and method](flow/study/README.md)
 
 ![Density with and without the wedge, and the difference](flow/exhibit/baffle-study.png)
 
@@ -105,7 +107,7 @@ python atlas/tools/build_atlas.py     # packs the scenes and writes Volume-Atlas
 | `atlas/viewer` | The WebGL 2 renderer and its interface |
 | `atlas/tools` | Packing, light extraction, the C++ reference renderer and the benchmark |
 
-## Limitations
+## Known issues
 
 - The solver grid is dense, so it cannot simulate a world the size of the Relay Belt.
 - Temperature is a relative value for shading and buoyancy, not a physical one.
@@ -119,3 +121,7 @@ python atlas/tools/build_atlas.py     # packs the scenes and writes Volume-Atlas
 4. R. K. Hoetzlein. [*GVDB: Raytracing Sparse Voxel Database Structures on the GPU*](https://diglib.eg.org/items/38f63830-8a80-4b96-9c16-65e7186feaa2). High Performance Graphics 2016
 5. V. Kämpe, E. Sintorn, U. Assarsson. [*High Resolution Sparse Voxel DAGs*](https://research.chalmers.se/publication/182658). SIGGRAPH 2013
 6. J. Talbot, D. Cline, P. Egbert. [*Importance Resampling for Global Illumination*](https://diglib.eg.org/items/7b8d7c38-ee96-4415-acdd-3dd164fa8fad). Eurographics Symposium on Rendering, 2005
+
+## License
+
+[MIT](LICENSE)
